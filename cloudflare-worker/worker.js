@@ -114,7 +114,7 @@ async function handleChat(request, env, origin) {
   }
 
   const sessionId = request.headers.get('X-Session-ID') || crypto.randomUUID();
-  const model     = env.CHAT_MODEL ?? body.model ?? 'claude-haiku-4-5-20251001';
+  const model     = env.CHAT_MODEL ?? 'claude-haiku-4-5-20251001';
   const maxTokens = Math.min(body.max_tokens ?? 300, 300);
 
   const anthropicBody = {

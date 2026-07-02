@@ -35,6 +35,13 @@ Items identified but deferred. Review before each release.
 **Logged:** v1.1.0  
 **Status:** Partially resolved v1.1.1 — in-Worker per-IP rate limiter added (10 req / 60s). Resets per-isolate, not globally. Sufficient to deter casual abuse. Upgrade to Cloudflare native rate limiting rule before high-traffic promotion for global enforcement.
 
+### AI-GAP-003 — GDPR notice delivery relies on AI model compliance, no client-side enforcement
+**Area:** AI chat — GDPR / data collection  
+**Logged:** v1.1.2  
+**Detail:** The GDPR data notice (required under AC-NFR-004.1 before personal data is requested) is delivered via system prompt instruction. The client sets `gdprAcknowledged = true` when the AI emits `[CONTACT_READY]`, but does not verify that the notice text was actually rendered in that response. If the model truncates or omits the notice, name/email collection still proceeds. No deterministic enforcement exists at the client layer.  
+**Risk level:** Low — system prompt instruction is clear; Anthropic model compliance is high. Architecture is sound.  
+**Decision:** Accepted for v1. Log as known control weakness. Operator should monitor chat transcripts for notice omissions.
+
 ### AI-GAP-002 — Conversation history held client-side only
 **Area:** AI chat — session continuity  
 **Logged:** v1.1.0  
