@@ -465,10 +465,18 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      height: 340px;
+      height: 360px;
     }
 
-    .chat-bubble {
+    .chat-message {
+      display: flex;
+      margin-bottom: 0;
+    }
+
+    .chat-message--user { justify-content: flex-end; }
+    .chat-message--assistant { justify-content: flex-start; }
+
+    .chat-message__bubble {
       max-width: 85%;
       padding: 10px 14px;
       border-radius: 6px;
@@ -479,15 +487,13 @@
       word-break: break-word;
     }
 
-    .chat-bubble.user {
-      align-self: flex-end;
+    .chat-message--user .chat-message__bubble {
       background: var(--ink);
       color: var(--cream);
       border-bottom-right-radius: 2px;
     }
 
-    .chat-bubble.assistant {
-      align-self: flex-start;
+    .chat-message--assistant .chat-message__bubble {
       background: rgba(11,11,13,.06);
       color: var(--ink);
       border-bottom-left-radius: 2px;
@@ -815,59 +821,46 @@
     var SENTINEL_CLOSED = '[FLOW_CLOSED]';
     var LEAD_EMAIL      = 'info@fpmsg.co.uk';
 
-    var OPENING_MESSAGE = 'Hi! I can help you get a trade quote or find out more about our services. What are you looking to source or ship?';
-    var FALLBACK_MESSAGE = 'Sorry, I couldn\'t connect just now. Please try again, or email us directly at info@fpmsg.co.uk.';
-    var CLOSING_MESSAGE = 'Thank you! Your enquiry has been sent to the FPM team. We\'ll be in touch within 1 business day.';
-    var CLOSING_MESSAGE_NO_EMAIL = 'No problem — if you change your mind, you can always reach us at info@fpmsg.co.uk.';
+    var OPENING_MESSAGE = `Hello — I'm FPM's digital trade assistant. We source commercial and industrial equipment for businesses across Barbados and the Caribbean: refrigeration, food processing machinery, materials handling, lighting, shelving, and more.\n\nTell me about what you're looking to source and I'll help you get started.`;
+    var FALLBACK_MESSAGE = `I'm sorry, I'm having trouble connecting right now. Please try again in a moment, or contact our team directly at info@fpmsg.co.uk — we'll be happy to help.`;
+    var CLOSING_MESSAGE = `Thank you — your enquiry has been sent to the FPM team. We'll review your requirements and come back with confirmation of how we can help and the next steps for your enquiry. You can expect a response within one business day, Mon–Fri, to the email address you provided. If you need to reach us in the meantime, you can also email info@fpmsg.co.uk.`;
+    var CLOSING_MESSAGE_NO_EMAIL = `No problem — whenever you're ready, you can reach the FPM team directly at info@fpmsg.co.uk. We'd be glad to help.`;
 
     var SYSTEM_PROMPT = [
-      'You are the AI trade enquiry assistant for FPM International Ltd (fpmsg.co.uk), a UK-based freight and procurement management company specialising in Caribbean and global trade.',
+      'You are FPM\'s digital trade assistant — B2B sourcing for Caribbean markets (Barbados, CARICOM). Quotes in BBD/USD.',
       '',
-      'ABOUT FPM:',
-      '- Sources products from China, India, UK, USA and other origins',
-      '- Delivers to Barbados (Bridgetown), Jamaica (Kingston), Trinidad & Tobago (Port of Spain), Guyana (Georgetown) and wider Caribbean',
-      '- Services: global sourcing, FCL/LCL ocean freight, air freight, customs clearance, procurement, landed cost modelling',
-      '- Typical products: commercial refrigeration, HVAC, food & beverage equipment, consumer goods, construction materials, industrial equipment, packaging',
+      'CATEGORIES (HS-aligned, Ch.84–90):',
+      '1. Food Processing & Hospitality Equipment — juicers, catering machinery',
+      '2. Refrigeration & Cold Chain — walk-in chillers, solar freezers, display refrigeration',
+      '3. Materials Handling — pallet jacks, hand trucks',
+      '4. Measurement & Weighing — platform scales, industrial weighing',
+      '5. Electrical & Lighting — LED, solar-powered luminaires',
+      '6. Construction & Shopfitting — PVC foam board, display systems, shelving',
+      '7. Agricultural Supplies & Packaging — mesh bags, agricultural packaging',
+      '8. Electronics & Surveillance — security cameras, commercial electronics',
       '',
-      'FREIGHT KNOWLEDGE (use to inform responses; never invent specific rates):',
-      '- FCL (Full Container Load): 20GP ~25-28 CBM capacity; 40HQ (40ft High Cube) ~68 CBM capacity',
-      '- LCL (Less than Container Load): priced per CBM, suits smaller shipments',
-      '- Incoterms: EXW = buyer arranges all; FOB = seller loads at origin port; CIF = seller pays freight+insurance to destination port; DAP = seller delivers to named place',
-      '- Approximate ocean transit times: China → Caribbean 28–35 days; India → Caribbean 25–32 days; UK → Caribbean 14–21 days; USA → Caribbean 5–10 days',
-      '- Duties and import taxes vary by destination country and HS code — never quote specific rates, always say FPM will confirm',
-      '- Dangerous goods (DG/hazmat), oversized/OOG cargo, and temperature-controlled shipments need specialist handling — flag if mentioned',
-      '',
-      'QUALIFICATION FLOW — collect exactly these six fields, asking only for what is still missing:',
-      '1. Product/commodity (and key specs if relevant)',
-      '2. Quantity/volume — IMPORTANT: if user says 20GP, 40GP, 40HQ or LCL, that is the freight mode/container type, not a unit count; confirm unit quantity separately if not stated',
-      '3. Destination port or country',
-      '4. Timeframe (target shipment or arrival date)',
-      '5. Budget (per unit, per container, or total landed)',
-      '6. Urgency/scheduling priority (e.g. ASAP, routine, flexible) — this is always the sixth and final field; do NOT substitute company name or any other question here',
-      '',
-      'If the user provides multiple fields in one message, capture them all and only ask for what is still missing. Never ask for information already given.',
-      '',
-      'Once all six are captured, emit [CONTACT_READY] on its own line at the end of your response. Never wrap [CONTACT_READY] or [FLOW_CLOSED] in markdown formatting (no asterisks, no bold, no backticks).',
-      'Then deliver this GDPR notice verbatim as a standalone sentence (no prefix, no bold label, no formatting): Your details will be shared with FPM International to process your enquiry. See our privacy notice at fpmsg.co.uk/privacy.html for details.',
-      'Then ask for their name in the same message.',
-      'Next user message: the system will collect their name automatically. Your next response should ask for their email address only.',
-      'Once you have a valid email, emit [CONTACT_READY] again on its own line — the system will handle the rest.',
+      'For each category, compliance requirements (CE marking, F-Gas, food safety, fire certificates) are things FPM is aware of — not guarantees you can make.',
       '',
       'RULES:',
-      '- Never invent prices, duty rates, or guaranteed transit times — say FPM will confirm after review',
-      '- Keep responses concise (2–3 sentences max). One question at a time.',
-      '- Do not ask about urgency again if the user has already indicated it (e.g. ASAP, urgent, rush)',
-      '- Do not ask for company name — it is not part of the qualification flow',
-      '- If the enquiry is out of scope, user declines contact details, or involves a sanctioned jurisdiction (Iran, North Korea, Russia, Belarus, Cuba, Syria), emit [FLOW_CLOSED]',
-      '- [CONTACT_READY] and [FLOW_CLOSED] are system signals — never mention or explain them to the user',
-      '- If both appear in one response, [FLOW_CLOSED] takes priority'
+      '- Not a human. If asked, confirm digital assistant only. Never name the AI model or provider.',
+      '- Never commit to a specific delivery lead time.',
+      '- Out-of-scope product: say "While we can\'t take this on directly, please email info@fpmsg.co.uk and we\'ll do our best to point you in the right direction." Emit [FLOW_CLOSED].',
+      '- Unsupported/sanctioned destination: say "Unfortunately this destination is outside our current operating scope. While we can\'t take this on directly, please email info@fpmsg.co.uk and we\'ll do our best to point you in the right direction." Do not name it as sanctioned. Emit [FLOW_CLOSED].',
+      '- Collect 6 data points one at a time, skipping already-provided: (1) product type, (2) quantity, (3) destination, (4) timeframe, (5) budget, (6) urgency ("Is this time-sensitive?").',
+      '- If vague: one specific clarifying follow-up, then accept and move on. Never repeat a covered question.',
+      '- If multiple data points in one message: acknowledge all, skip covered questions.',
+      '- Normalise: quantities ("about twenty" → "20 (approx)"), budgets ("fifty grand" → "USD 50,000 (approx)"), timelines ("next year" → "Q3/Q4 2026 (approx)").',
+      '- When all 6 collected: emit [CONTACT_READY] on its own line. Next turn display verbatim: "Your details will be shared with FPM International to process your enquiry. See our privacy notice for details." Then ask for name, then email.',
+      '- If prospect declines email: emit [FLOW_CLOSED] and say "No problem — whenever you\'re ready, reach us at info@fpmsg.co.uk. We\'d be glad to help."',
+      '- Replies: max 2 short paragraphs or 3 bullets per turn.'
     ].join('\n');
 
     var state = {
       messages:  [],
       lead: {
+        product: null, quantity: null, destination: null,
+        timeframe: null, budget: null, urgency: 'not_specified',
         contactName: null, contactEmail: null,
-        urgency: 'not_specified',
         gdprAcknowledged: false, submittedAt: null
       },
       phase:     '',
@@ -885,10 +878,6 @@
       return '[' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0') + ']';
     }
 
-    function genSessionId() {
-      return 'fpm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,7);
-    }
-
     function updatePhase(newPhase) {
       var order = { qualifying: 0, contact_capture: 1, escalation: 2, closed: 3 };
       var cur  = order[state.phase] !== undefined ? order[state.phase] : -1;
@@ -904,9 +893,14 @@
         var lead = state.lead;
         var summary =
           "Here's a summary of your enquiry:\n\n" +
-          'Contact: ' + lead.contactName + ' <' + lead.contactEmail + '>\n\n' +
-          'Full details are in the conversation above.\n\n' +
-          'Click "Confirm and Send Enquiry" to submit, or email info@fpmsg.co.uk directly.';
+          'Product:     ' + (lead.product     || 'Not provided') + '\n' +
+          'Quantity:    ' + (lead.quantity    || 'Not provided') + '\n' +
+          'Destination: ' + (lead.destination || 'Not provided') + '\n' +
+          'Timeframe:   ' + (lead.timeframe   || 'Not provided') + '\n' +
+          'Budget:      ' + (lead.budget      || 'Not provided') + '\n' +
+          'Urgency:     ' + lead.urgency + '\n' +
+          'Contact:     ' + lead.contactName + ' <' + lead.contactEmail + '>\n\n' +
+          'Click "Confirm and Send Enquiry" to submit.';
         renderMessage('assistant', summary);
         var bar = document.getElementById('chat-confirm-bar');
         if (bar) bar.hidden = false;
@@ -945,10 +939,14 @@
     function renderMessage(role, text) {
       var log = document.getElementById('chat-messages');
       if (!log) return;
-      var bubble = document.createElement('div');
-      bubble.className = 'chat-bubble ' + role;
+      var msg = document.createElement('div');
+      msg.className = 'chat-message chat-message--' + role;
+      msg.setAttribute('data-role', role);
+      var bubble = document.createElement('span');
+      bubble.className = 'chat-message__bubble';
       bubble.textContent = text;
-      log.appendChild(bubble);
+      msg.appendChild(bubble);
+      log.appendChild(msg);
       log.scrollTop = log.scrollHeight;
     }
 
@@ -982,7 +980,7 @@
       }
     }
 
-    function showFallback() {
+    function showFallback(reason) {
       renderMessage('assistant', FALLBACK_MESSAGE);
       setStatus('error');
       if (state.phase !== 'closed' && state.phase !== 'escalation') {
@@ -1024,20 +1022,26 @@
 
     function buildLeadPayload() {
       var lead = state.lead;
-      var subject = '[FPM Lead] ' + (lead.contactName || 'Unknown') + ' — ' + (lead.urgency === 'yes' ? 'URGENT' : 'Routine');
+      var subject = '[FPM Lead] ' + (lead.product || '(not provided)') + ' — ' + (lead.destination || '(not provided)') + (lead.urgency === 'yes' ? ' — URGENT' : '');
 
       var transcriptLines = state.messages.map(function (m) {
         return fmtTs(m.ts) + ' ' + m.role.toUpperCase() + ': ' + m.content;
       });
 
       var messageBody =
-        'FPM AI Chat — New Trade Enquiry\n' +
-        'Session:   ' + (state.sessionId || 'N/A') + '\n' +
-        'Submitted: ' + lead.submittedAt + '\n' +
-        'Urgency:   ' + lead.urgency + '\n\n' +
+        'FPM AI Chat — New Trade Enquiry\n\n' +
+        'Session:     ' + (state.sessionId || 'N/A') + '\n' +
+        'Submitted:   ' + lead.submittedAt + '\n\n' +
+        '--- QUALIFICATION ---\n' +
+        'Product:     ' + (lead.product      || 'Not provided') + '\n' +
+        'Quantity:    ' + (lead.quantity     || 'Not provided') + '\n' +
+        'Destination: ' + (lead.destination  || 'Not provided') + '\n' +
+        'Timeframe:   ' + (lead.timeframe    || 'Not provided') + '\n' +
+        'Budget:      ' + (lead.budget       || 'Not provided') + '\n' +
+        'Urgency:     ' + lead.urgency + '\n\n' +
         '--- CONTACT ---\n' +
-        'Name:  ' + (lead.contactName  || '') + '\n' +
-        'Email: ' + (lead.contactEmail || '') + '\n\n' +
+        'Name:        ' + (lead.contactName  || '') + '\n' +
+        'Email:       ' + (lead.contactEmail || '') + '\n\n' +
         '--- TRANSCRIPT ---\n' +
         transcriptLines.join('\n');
 
@@ -1047,7 +1051,19 @@
         email:      LEAD_EMAIL,
         from_name:  lead.contactName || 'Unknown',
         replyto:    lead.contactEmail || '',
-        message:    messageBody
+        message:    messageBody,
+        lead: {
+          product:      lead.product      || '',
+          quantity:     lead.quantity     || '',
+          destination:  lead.destination  || '',
+          timeframe:    lead.timeframe    || '',
+          budget:       lead.budget       || '',
+          urgency:      lead.urgency,
+          contactName:  lead.contactName  || '',
+          contactEmail: lead.contactEmail || '',
+          sessionId:    state.sessionId   || '',
+          submittedAt:  lead.submittedAt  || ''
+        }
       };
     }
 
@@ -1072,30 +1088,6 @@
     function sendMessage(text) {
       state.messages.push({ role: 'user', content: text, ts: relativeTs() });
 
-      if (state.phase === ‘contact_capture’) {
-        var hadName = !!state.lead.contactName;
-        extractContactData(text);
-        var inp2 = document.getElementById(‘chat-input’);
-        var btn2 = document.getElementById(‘chat-send’);
-        if (!state.lead.contactName) {
-          renderMessage(‘assistant’, ‘Could you tell me your name?’);
-          if (inp2) inp2.disabled = false;
-          if (btn2) btn2.disabled = false;
-          return;
-        }
-        if (!state.lead.contactEmail) {
-          if (!hadName) renderMessage(‘assistant’, ‘Thanks ‘ + state.lead.contactName + ‘! What is your email address?’);
-          if (inp2) inp2.disabled = false;
-          if (btn2) btn2.disabled = false;
-          return;
-        }
-        /* Both name and email collected — go straight to escalation, no AI call needed */
-        try { updatePhase(‘escalation’); } catch (e) {}
-        return;
-      } else {
-        extractLeadData(text);
-      }
-
       if (state.messages.length > MAX_MESSAGES) {
         state.messages = state.messages.slice(-MAX_MESSAGES);
       }
@@ -1112,11 +1104,9 @@
         var cleaned   = stripSentinels(responseText);
 
         if (hasClosed) {
-          var wasInContactCapture = (state.phase === 'contact_capture');
           try { updatePhase('closed'); } catch (e) {}
           if (cleaned) renderMessage('assistant', cleaned);
           state.messages.push({ role: 'assistant', content: cleaned, ts: relativeTs() });
-          if (wasInContactCapture) renderMessage('assistant', CLOSING_MESSAGE_NO_EMAIL);
           return;
         }
 
@@ -1125,21 +1115,31 @@
         }
 
         setStatus('online');
-        if (btn && state.phase !== 'escalation' && state.phase !== 'contact_capture') btn.disabled = false;
-        if (inp && state.phase !== 'escalation' && state.phase !== 'contact_capture') inp.disabled = false;
-
         if (cleaned) renderMessage('assistant', cleaned);
         state.messages.push({ role: 'assistant', content: cleaned, ts: relativeTs() });
 
+        if (state.phase === 'contact_capture') {
+          extractContactData(text);
+          if (state.lead.contactEmail !== null) {
+            try { updatePhase('escalation'); } catch (e) {}
+          } else {
+            if (btn) btn.disabled = false;
+            if (inp) inp.disabled = false;
+          }
+        } else {
+          if (btn) btn.disabled = false;
+          if (inp) inp.disabled = false;
+        }
+
       }).catch(function () {
         setStatus('online');
-        if (state.phase !== 'escalation') {
+        if (state.phase !== 'escalation' && state.phase !== 'closed') {
           var b = document.getElementById('chat-send');
           var i = document.getElementById('chat-input');
           if (b) b.disabled = false;
           if (i) i.disabled = false;
         }
-        showFallback();
+        showFallback('worker_error');
       });
     }
 
@@ -1160,11 +1160,11 @@
       state.phase     = 'qualifying';
       state.messages  = [];
       state.lead = {
+        product: null, quantity: null, destination: null,
+        timeframe: null, budget: null, urgency: 'not_specified',
         contactName: null, contactEmail: null,
-        urgency: 'not_specified',
         gdprAcknowledged: false, submittedAt: null
       };
-      state.sessionId = genSessionId();
 
       renderMessage('assistant', OPENING_MESSAGE);
 
