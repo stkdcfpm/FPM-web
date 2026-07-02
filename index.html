@@ -1099,6 +1099,7 @@
       if (inp) inp.disabled = true;
 
       callWorker(state.messages).then(function (responseText) {
+        var phaseAtEntry = state.phase;
         var hasReady  = responseText.indexOf(SENTINEL_READY)  !== -1;
         var hasClosed = responseText.indexOf(SENTINEL_CLOSED) !== -1;
         var cleaned   = stripSentinels(responseText);
@@ -1106,11 +1107,12 @@
         if (hasClosed) {
           try { updatePhase('closed'); } catch (e) {}
           if (cleaned) renderMessage('assistant', cleaned);
+          renderMessage('assistant', CLOSING_MESSAGE_NO_EMAIL);
           state.messages.push({ role: 'assistant', content: cleaned, ts: relativeTs() });
           return;
         }
 
-        if (hasReady && state.phase === 'qualifying') {
+        if (hasReady && phaseAtEntry === 'qualifying') {
           try { updatePhase('contact_capture'); } catch (e) {}
         }
 
@@ -1118,7 +1120,10 @@
         if (cleaned) renderMessage('assistant', cleaned);
         state.messages.push({ role: 'assistant', content: cleaned, ts: relativeTs() });
 
-        if (state.phase === 'contact_capture') {
+        /* Only extract contact data on turns where we were already in contact_capture —
+           not on the transition turn where [CONTACT_READY] just fired (that message
+           is the 6th qualification answer, not the prospect's name). */
+        if (phaseAtEntry === 'contact_capture') {
           extractContactData(text);
           if (state.lead.contactEmail !== null) {
             try { updatePhase('escalation'); } catch (e) {}
