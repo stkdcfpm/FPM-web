@@ -1088,8 +1088,10 @@
     function sendMessage(text) {
       state.messages.push({ role: 'user', content: text, ts: relativeTs() });
 
-      if (state.messages.length > MAX_MESSAGES) {
-        state.messages = state.messages.slice(-MAX_MESSAGES);
+      /* Truncate from the front in pairs (user+assistant) to guarantee
+         messages[0].role === 'user' per §3.1 */
+      while (state.messages.length > MAX_MESSAGES) {
+        state.messages.splice(0, 2);
       }
 
       setStatus('thinking');
@@ -1106,8 +1108,8 @@
 
         if (hasClosed) {
           try { updatePhase('closed'); } catch (e) {}
+          setStatus('online');
           if (cleaned) renderMessage('assistant', cleaned);
-          renderMessage('assistant', CLOSING_MESSAGE_NO_EMAIL);
           state.messages.push({ role: 'assistant', content: cleaned, ts: relativeTs() });
           return;
         }
