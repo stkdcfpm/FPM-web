@@ -35,6 +35,24 @@ Items identified but deferred. Review before each release.
 **Logged:** v1.1.0  
 **Status:** Partially resolved v1.1.1 — in-Worker per-IP rate limiter added (10 req / 60s). Resets per-isolate, not globally. Sufficient to deter casual abuse. Upgrade to Cloudflare native rate limiting rule before high-traffic promotion for global enforcement.
 
+### AI-GAP-003 — GDPR notice delivery relies on AI model compliance, no client-side enforcement
+**Area:** AI chat — GDPR / data collection  
+**Logged:** v1.1.2  
+**Detail:** The GDPR data notice (required under AC-NFR-004.1 before personal data is requested) is delivered via system prompt instruction. The client sets `gdprAcknowledged = true` when the AI emits `[CONTACT_READY]`, but does not verify that the notice text was actually rendered in that response. If the model truncates or omits the notice, name/email collection still proceeds. No deterministic enforcement exists at the client layer.  
+**Risk level:** Low — system prompt instruction is clear; Anthropic model compliance is high. Architecture is sound.  
+**Decision:** Accepted for v1. Log as known control weakness. Operator should monitor chat transcripts for notice omissions.
+
+### AI-GAP-004 — Minor spec deviations deferred to v3.0
+**Area:** AI chat — code structure vs SPEC-001  
+**Logged:** v1.2.0  
+**Detail:** Four minor deviations from SPEC-001 identified by build-gate review, accepted as functionally benign and deferred:
+- `renderMessage('user', text)` is called in `handleSend` rather than `sendMessage` (§5.2/§5.3). Zero user-visible impact.
+- `state.lead.submittedAt` is set in `submitTranscript` rather than `buildLeadPayload` (§5.7). Value is always present before payload is built.
+- `extractLeadData()` is dead code — defined but never called. No runtime impact.
+- `showFallback` excludes `escalation` phase from input re-enable; spec only excludes `closed`. Correct UX behaviour for this site.
+**Risk level:** None — no user-visible or data-integrity impact.  
+**Resolution:** Resolve as part of any future chat refactor before v3.0. If the spec is updated to reflect actual implementation, these gaps close automatically.
+
 ### AI-GAP-002 — Conversation history held client-side only
 **Area:** AI chat — session continuity  
 **Logged:** v1.1.0  
