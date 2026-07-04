@@ -42,7 +42,7 @@ Items identified but deferred. Review before each release.
 **Risk level:** Low — system prompt instruction is clear; Anthropic model compliance is high. Architecture is sound.  
 **Decision:** Accepted for v1. Log as known control weakness. Operator should monitor chat transcripts for notice omissions.
 
-### AI-GAP-004 — Minor spec deviations deferred to v3.0
+### AI-GAP-004 — Minor spec deviations deferred to v2.0
 **Area:** AI chat — code structure vs SPEC-001  
 **Logged:** v1.2.0  
 **Detail:** Four minor deviations from SPEC-001 identified by build-gate review, accepted as functionally benign and deferred:
@@ -51,7 +51,7 @@ Items identified but deferred. Review before each release.
 - `extractLeadData()` is dead code — defined but never called. No runtime impact.
 - `showFallback` excludes `escalation` phase from input re-enable; spec only excludes `closed`. Correct UX behaviour for this site.
 **Risk level:** None — no user-visible or data-integrity impact.  
-**Resolution:** Resolve as part of any future chat refactor before v3.0. If the spec is updated to reflect actual implementation, these gaps close automatically.
+**Resolution:** Resolve as part of any future chat refactor before v2.0. If the spec is updated to reflect actual implementation, these gaps close automatically.
 
 ### AI-GAP-002 — Conversation history held client-side only
 **Area:** AI chat — session continuity  
