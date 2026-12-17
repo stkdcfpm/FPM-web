@@ -2,6 +2,7 @@
 
 | Version | Highlights |
 |---|---|
+| v1.1.6 | Cloudflare Web Analytics (cookieless) added to `index.html`; privacy notice updated to v1.1 to disclose it. |
 | v1.1.5 | Google Search Console verification file (`googled82ac793fe416567.html`). Keep it in the repo root to stay verified. |
 | v1.1.4 | SEO basics: new title and description, STACKD by FPM and China in the copy, canonical URL, share preview image, Organization structured data, `robots.txt` and `sitemap.xml`. Chat panel excluded from search snippets. |
 | v1.1.3 | Assistant instructions, model and token limit moved from the page to the Cloudflare Worker. Worker now handles chat only. Worker source brought in line with the deployed version. |

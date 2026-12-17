@@ -24,7 +24,8 @@ Items identified but deferred. Review before each release.
 **Area:** GDPR — cookie consent  
 **Logged:** v1.0.0  
 **Detail:** Google Fonts loads from `fonts.googleapis.com` and `fonts.gstatic.com`, which may transmit IP addresses to Google. If analytics or tracking is added in future, a cookie consent mechanism is required.  
-**Decision:** Low risk while no analytics or tracking is present. Review if any tracking scripts are added.
+**Decision:** Low risk while no analytics or tracking is present. Review if any tracking scripts are added.  
+**Update v1.1.6:** Cloudflare Web Analytics added (cookieless, aggregate only), disclosed in `privacy.html` with an opt-out route. No consent banner added. Re-assess against current ICO guidance, and before adding any cookie-based tool (e.g. GA4, Clarity).
 
 ---
 
