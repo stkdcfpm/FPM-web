@@ -6,7 +6,7 @@ For business context including trade corridors, product categories, and company 
 
 Public marketing website for FPM International Ltd — a Brighton-based trade intermediary. Single-file static site — all code lives in `index.html`. No build step, no framework, no dependencies beyond Google Fonts. Deployed via GitHub Pages.
 
-**Current version: v1.1.7**
+**Current version: v1.1.8**
 
 ---
 
@@ -27,6 +27,7 @@ Public marketing website for FPM International Ltd — a Brighton-based trade in
 | Councils | `docs/councils/` — LLM Council decision logs |
 | Known gaps | `docs/known-gaps.md` |
 | Version history | `docs/version-history.md` |
+| Operations | `docs/operations.md` — hosting, DNS, Search Console, analytics, files not to remove. Read before infrastructure changes |
 
 ---
 
