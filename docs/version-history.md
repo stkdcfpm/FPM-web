@@ -2,6 +2,7 @@
 
 | Version | Highlights |
 |---|---|
+| v1.1.4 | SEO basics: new title and description, STACKD by FPM and China in the copy, canonical URL, share preview image, Organization structured data, `robots.txt` and `sitemap.xml`. Chat panel excluded from search snippets. |
 | v1.1.3 | Assistant instructions, model and token limit moved from the page to the Cloudflare Worker. Worker now handles chat only. Worker source brought in line with the deployed version. |
 | v1.1.2 | Enquiry form (added with site copy refresh) now posts directly to Web3Forms. Submissions relayed through the Worker were being rejected with HTTP 429. |
 | v1.1.1 | Cloudflare Worker redeployed with per-IP rate limiting on `/api/chat` (10 req / 60s). AI-GAP-001 partially resolved. |
