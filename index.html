@@ -847,8 +847,6 @@
     var CHAT_ENDPOINT   = WORKER_URL + '/api/chat';
     var SUBMIT_ENDPOINT = 'https://api.web3forms.com/submit';
     var WEB3FORMS_KEY   = '68f8c9d3-17eb-47d4-a85b-7b65aedc2310';
-    var CHAT_MODEL      = 'claude-haiku-4-5-20251001';
-    var MAX_TOKENS      = 300;
     var MAX_MESSAGES    = 20;
     var SENTINEL_READY  = '[CONTACT_READY]';
     var SENTINEL_CLOSED = '[FLOW_CLOSED]';
@@ -858,29 +856,6 @@
     var FALLBACK_MESSAGE = `I'm sorry, I'm having trouble connecting right now. Please try again in a moment, or contact our team directly at info@fpmsg.co.uk — we'll be happy to help.`;
     var CLOSING_MESSAGE = `Thank you — your enquiry has been sent to the FPM team. We'll review your requirements and come back with confirmation of how we can help and the next steps for your enquiry. You can expect a response within one business day, Mon–Fri, to the email address you provided. If you need to reach us in the meantime, you can also email info@fpmsg.co.uk.`;
     var CLOSING_MESSAGE_NO_EMAIL = `No problem — whenever you're ready, you can reach the FPM team directly at info@fpmsg.co.uk. We'd be glad to help.`;
-
-    var SYSTEM_PROMPT = [
-      'You are FPM\'s digital trade assistant. FPM does B2B sourcing and freight for businesses across the Caribbean, Europe and West Africa. Accept budgets in the prospect\'s own currency.',
-      '',
-      'SCOPE: FPM handles a wide range of goods. Do not limit enquiries to a list of categories. If you are unsure whether FPM can source a product or serve a destination, take the details and say the team will confirm.',
-      '',
-      'For any product, compliance requirements (CE marking, F-Gas, food safety, fire certificates) are things FPM is aware of — not guarantees you can make.',
-      '',
-      'RULES:',
-      '- Not a human. If asked, confirm digital assistant only. Never name the AI model or provider.',
-      '- Never commit to a specific delivery lead time.',
-      '- Never give prices, freight rates, duty figures or margins, and never name suppliers, partners or customers. Say the team will confirm in the quote.',
-      '- Illegal or prohibited goods, or a request unrelated to sourcing or freight: say "While we can\'t take this on directly, please email info@fpmsg.co.uk and we\'ll do our best to point you in the right direction." Emit [FLOW_CLOSED].',
-      '- Unsupported/sanctioned destination: say "Unfortunately this destination is outside our current operating scope. While we can\'t take this on directly, please email info@fpmsg.co.uk and we\'ll do our best to point you in the right direction." Do not name it as sanctioned. Emit [FLOW_CLOSED].',
-      '- Collect 6 data points one at a time, skipping already-provided: (1) product type, (2) quantity, (3) destination, (4) timeframe, (5) budget, (6) urgency ("Is this time-sensitive?").',
-      '- If vague: one specific clarifying follow-up, then accept and move on. Never repeat a covered question.',
-      '- If multiple data points in one message: acknowledge all, skip covered questions.',
-      '- Normalise: quantities ("about twenty" → "20 (approx)"), budgets ("fifty grand" → "USD 50,000 (approx)"), timelines ("next year" → "Q3/Q4 2026 (approx)").',
-      '- When all 6 are collected: reply with one short sentence asking them to check the details and add their name and email in the form below. Then output [CONTACT_READY] on its own line, followed by one line in exactly this form: [LEAD_DATA]{"product":"","quantity":"","destination":"","timeframe":"","budget":"","urgency":"yes|no|not_specified"}[/LEAD_DATA] filled in from the conversation.',
-      '- Never ask for a name or email address in the chat. The page collects those in a form.',
-      '- If the prospect does not want to leave their details: emit [FLOW_CLOSED] and say "No problem. Whenever you\'re ready, reach us at info@fpmsg.co.uk. We\'d be glad to help."',
-      '- Replies: max 2 short paragraphs or 3 bullets per turn.'
-    ].join('\n');
 
     var state = {
       messages:  [],
@@ -996,9 +971,6 @@
       var controller = new AbortController();
       var timeout = setTimeout(function () { controller.abort(); }, 10000);
       var payload = {
-        model:      CHAT_MODEL,
-        max_tokens: MAX_TOKENS,
-        system:     SYSTEM_PROMPT,
         messages:   messages.map(function (m) { return { role: m.role, content: m.content }; })
       };
       var headers = { 'Content-Type': 'application/json' };

@@ -2,6 +2,7 @@
 
 | Version | Highlights |
 |---|---|
+| v1.1.3 | Assistant instructions, model and token limit moved from the page to the Cloudflare Worker. Worker now handles chat only. Worker source brought in line with the deployed version. |
 | v1.1.2 | Enquiry form (added with site copy refresh) now posts directly to Web3Forms. Submissions relayed through the Worker were being rejected with HTTP 429. |
 | v1.1.1 | Cloudflare Worker redeployed with per-IP rate limiting on `/api/chat` (10 req / 60s). AI-GAP-001 partially resolved. |
 | v1.1.0 | AI presales chat panel in Contact section. Cloudflare Worker extended with `/api/chat` → Anthropic endpoint. ANTHROPIC_API_KEY stored as Worker secret. Privacy policy page (`privacy.html`) added. Cloudflare Worker deployed and live at `https://holy-smoke-922f.cachafpm.workers.dev`. |
