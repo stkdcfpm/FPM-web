@@ -613,7 +613,7 @@
     .lead-form { padding: 14px 16px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
     .lead-form[hidden], .chat-input-area[hidden], .lead-skip[hidden] { display: none; }
     .lead-form label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; }
-    .lead-form input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 4px; font: inherit; background: #fff; min-height: 44px; }
+    .lead-form input, .lead-form select { padding: 9px 12px; border: 1px solid var(--border); border-radius: 4px; font: inherit; background: #fff; min-height: 44px; }
     .lead-notice, .lead-error { font-size: .82rem; line-height: 1.45; }
     .lead-notice a { color: var(--ink); }
     .lead-error { color: var(--red); }
@@ -839,6 +839,15 @@
           <label>Budget<input name="budget" maxlength="150" /></label>
           <label>Your name *<input name="contactName" required maxlength="120" autocomplete="name" /></label>
           <label>Email *<input name="contactEmail" type="email" required maxlength="200" autocomplete="email" /></label>
+          <label>How did you hear about us?<select name="source">
+            <option value="">Please choose (optional)</option>
+            <option>Instagram</option>
+            <option>Google search</option>
+            <option>LinkedIn</option>
+            <option>Recommended by someone</option>
+            <option>We've worked together before</option>
+            <option>Other</option>
+          </select></label>
           <p class="lead-notice">Your details and this conversation will be shared with FPM International to process your enquiry. See our <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</p>
           <p class="lead-error" id="lead-error" role="alert" hidden>Sorry, that didn't send. Please try again, or email info@fpmsg.co.uk.</p>
           <button class="chat-confirm-btn" id="chat-confirm-btn" type="submit">Send enquiry</button>
@@ -1051,7 +1060,8 @@
         'Destination: ' + (lead.destination  || 'Not provided') + '\n' +
         'Timeframe:   ' + (lead.timeframe    || 'Not provided') + '\n' +
         'Budget:      ' + (lead.budget       || 'Not provided') + '\n' +
-        'Urgency:     ' + lead.urgency + '\n\n' +
+        'Urgency:     ' + lead.urgency + '\n' +
+        'Heard via:   ' + (lead.source       || 'Not provided') + '\n\n' +
         '--- CONTACT ---\n' +
         'Name:        ' + (lead.contactName  || '') + '\n' +
         'Email:       ' + (lead.contactEmail || '') + '\n\n' +
@@ -1073,7 +1083,7 @@
       var form = document.getElementById('lead-form');
       var confirmBtn = document.getElementById('chat-confirm-btn');
       var err = document.getElementById('lead-error');
-      ['product', 'quantity', 'destination', 'timeframe', 'budget', 'contactName', 'contactEmail'].forEach(function (k) {
+      ['product', 'quantity', 'destination', 'timeframe', 'budget', 'source', 'contactName', 'contactEmail'].forEach(function (k) {
         state.lead[k] = form.elements[k].value.trim();
       });
       if (!state.lead.product || !state.lead.destination || !state.lead.contactName) { err.hidden = false; return; }
