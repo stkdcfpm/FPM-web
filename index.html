@@ -570,6 +570,15 @@
     .chat-send-btn:hover:not(:disabled) { background: var(--red); }
     .chat-send-btn:disabled { opacity: .5; cursor: not-allowed; }
 
+    .lead-form { padding: 14px 16px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
+    .lead-form[hidden], .chat-input-area[hidden], .lead-skip[hidden] { display: none; }
+    .lead-form label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; }
+    .lead-form input { padding: 9px 12px; border: 1px solid var(--border); border-radius: 4px; font: inherit; background: #fff; min-height: 44px; }
+    .lead-notice, .lead-error { font-size: .82rem; line-height: 1.45; }
+    .lead-notice a { color: var(--ink); }
+    .lead-error { color: var(--red); }
+    .lead-skip { background: none; border: none; padding: 0 16px 12px; font: inherit; font-size: .85rem; font-weight: 600; text-decoration: underline; cursor: pointer; text-align: left; color: var(--ink); }
+
     .sr-only {
       position: absolute;
       width: 1px; height: 1px;
@@ -782,14 +791,24 @@
           <span class="chat-status-label" id="chat-status-label">AI Assistant — Online</span>
         </div>
         <div class="chat-messages" id="chat-messages" role="log" aria-live="polite" aria-label="Conversation"></div>
-        <div class="chat-confirm-bar" id="chat-confirm-bar" hidden>
-          <button class="chat-confirm-btn" id="chat-confirm-btn" type="button">Confirm and Send Enquiry</button>
-        </div>
-        <div class="chat-input-area">
+        <form class="lead-form" id="lead-form" hidden>
+          <label>What do you need? *<input name="product" required maxlength="300" /></label>
+          <label>Where is it going? *<input name="destination" required maxlength="150" /></label>
+          <label>Quantity<input name="quantity" maxlength="150" /></label>
+          <label>When do you need it?<input name="timeframe" maxlength="150" /></label>
+          <label>Budget<input name="budget" maxlength="150" /></label>
+          <label>Your name *<input name="contactName" required maxlength="120" autocomplete="name" /></label>
+          <label>Email *<input name="contactEmail" type="email" required maxlength="200" autocomplete="email" /></label>
+          <p class="lead-notice">Your details and this conversation will be shared with FPM International to process your enquiry. See our <a href="/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</p>
+          <p class="lead-error" id="lead-error" role="alert" hidden>Sorry, that didn't send. Please try again, or email info@fpmsg.co.uk.</p>
+          <button class="chat-confirm-btn" id="chat-confirm-btn" type="submit">Send enquiry</button>
+        </form>
+        <div class="chat-input-area" id="chat-input-area">
           <label for="chat-input" class="sr-only">Your message</label>
           <textarea class="chat-input" id="chat-input" rows="2" placeholder="Type your message…" maxlength="500" autocomplete="off"></textarea>
           <button class="chat-send-btn" id="chat-send" type="button" aria-label="Send message">Send</button>
         </div>
+        <button class="lead-skip" id="lead-skip" type="button">Prefer not to chat? Send us your enquiry directly</button>
       </div>
     </div>
   </section>
@@ -857,8 +876,9 @@
       '- If vague: one specific clarifying follow-up, then accept and move on. Never repeat a covered question.',
       '- If multiple data points in one message: acknowledge all, skip covered questions.',
       '- Normalise: quantities ("about twenty" → "20 (approx)"), budgets ("fifty grand" → "USD 50,000 (approx)"), timelines ("next year" → "Q3/Q4 2026 (approx)").',
-      '- When all 6 collected: emit [CONTACT_READY] on its own line. Next turn display verbatim: "Your details will be shared with FPM International to process your enquiry. See our privacy notice for details." Then ask for name, then email.',
-      '- If prospect declines email: emit [FLOW_CLOSED] and say "No problem — whenever you\'re ready, reach us at info@fpmsg.co.uk. We\'d be glad to help."',
+      '- When all 6 are collected: reply with one short sentence asking them to check the details and add their name and email in the form below. Then output [CONTACT_READY] on its own line, followed by one line in exactly this form: [LEAD_DATA]{"product":"","quantity":"","destination":"","timeframe":"","budget":"","urgency":"yes|no|not_specified"}[/LEAD_DATA] filled in from the conversation.',
+      '- Never ask for a name or email address in the chat. The page collects those in a form.',
+      '- If the prospect does not want to leave their details: emit [FLOW_CLOSED] and say "No problem. Whenever you\'re ready, reach us at info@fpmsg.co.uk. We\'d be glad to help."',
       '- Replies: max 2 short paragraphs or 3 bullets per turn.'
     ].join('\n');
 
@@ -892,41 +912,25 @@
       if (next <= cur) throw new Error('Phase regression: ' + state.phase + ' -> ' + newPhase);
       state.phase = newPhase;
 
+      var form = document.getElementById('lead-form');
+      var area = document.getElementById('chat-input-area');
+      var skip = document.getElementById('lead-skip');
       if (newPhase === 'contact_capture') {
-        state.lead.gdprAcknowledged = true;
+        ['product', 'quantity', 'destination', 'timeframe', 'budget'].forEach(function (k) {
+          form.elements[k].value = state.lead[k] || '';
+        });
+        form.hidden = false;
+        area.hidden = true;
+        skip.hidden = true;
       }
-
-      if (newPhase === 'escalation') {
-        var lead = state.lead;
-        var summary =
-          "Here's a summary of your enquiry:\n\n" +
-          'Product:     ' + (lead.product     || 'Not provided') + '\n' +
-          'Quantity:    ' + (lead.quantity    || 'Not provided') + '\n' +
-          'Destination: ' + (lead.destination || 'Not provided') + '\n' +
-          'Timeframe:   ' + (lead.timeframe   || 'Not provided') + '\n' +
-          'Budget:      ' + (lead.budget      || 'Not provided') + '\n' +
-          'Urgency:     ' + lead.urgency + '\n' +
-          'Contact:     ' + lead.contactName + ' <' + lead.contactEmail + '>\n\n' +
-          'Click "Confirm and Send Enquiry" to submit.';
-        renderMessage('assistant', summary);
-        var bar = document.getElementById('chat-confirm-bar');
-        if (bar) bar.hidden = false;
-        var inp = document.getElementById('chat-input');
-        if (inp) inp.disabled = true;
-        var btn = document.getElementById('chat-send');
-        if (btn) btn.disabled = true;
-      }
-
       if (newPhase === 'closed') {
-        var inp2 = document.getElementById('chat-input');
-        var btn2 = document.getElementById('chat-send');
-        var bar2 = document.getElementById('chat-confirm-bar');
-        if (inp2) inp2.disabled = true;
-        if (btn2) btn2.disabled = true;
-        if (bar2) bar2.hidden = true;
+        form.hidden = true;
+        skip.hidden = true;
+        area.hidden = false;
+        document.getElementById('chat-input').disabled = true;
+        document.getElementById('chat-send').disabled = true;
       }
     }
-
     function setStatus(status) {
       var ind = document.getElementById('chat-status-indicator');
       var lbl = document.getElementById('chat-status-label');
@@ -959,34 +963,24 @@
 
     function stripSentinels(text) {
       return text
+        .replace(/\[LEAD_DATA\][\s\S]*?(\[\/LEAD_DATA\]|$)/g, '')
         .replace(/\*{0,2}\[CONTACT_READY\]\*{0,2}/g, '')
         .replace(/\*{0,2}\[FLOW_CLOSED\]\*{0,2}/g, '')
         .replace(/\n\s*\*{2,4}\s*\n/g, '\n')
         .trim();
     }
 
-    function extractLeadData(text) {
-      var t = text.toLowerCase();
-      if (!state.lead.urgency || state.lead.urgency === 'not_specified') {
-        if (/urgent|asap|immediately|rush|emergency/.test(t)) state.lead.urgency = 'yes';
-        else if (/not urgent|no rush|flexible|routine/.test(t)) state.lead.urgency = 'no';
-      }
+    function readLeadData(text) {
+      var m = text.match(/\[LEAD_DATA\]([\s\S]*?)\[\/LEAD_DATA\]/);
+      if (!m) return;
+      try {
+        var d = JSON.parse(m[1]);
+        ['product', 'quantity', 'destination', 'timeframe', 'budget'].forEach(function (k) {
+          if (typeof d[k] === 'string' || typeof d[k] === 'number') state.lead[k] = String(d[k]).slice(0, 300);
+        });
+        if (['yes', 'no', 'not_specified'].indexOf(d.urgency) !== -1) state.lead.urgency = d.urgency;
+      } catch (e) { /* form still opens; the prospect fills it in */ }
     }
-
-    function extractContactData(userText) {
-      var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      var trimmed = userText.trim();
-      if (!state.lead.contactName) {
-        state.lead.contactName = trimmed;
-      } else if (!state.lead.contactEmail) {
-        if (emailRegex.test(trimmed)) {
-          state.lead.contactEmail = trimmed;
-        } else {
-          renderMessage('assistant', "That doesn't look like a valid email address — could you double-check?");
-        }
-      }
-    }
-
     function showFallback(reason) {
       renderMessage('assistant', FALLBACK_MESSAGE);
       setStatus('error');
@@ -1074,9 +1068,18 @@
       };
     }
 
-    function submitTranscript() {
+    function submitTranscript(e) {
+      e.preventDefault();
+      var form = document.getElementById('lead-form');
       var confirmBtn = document.getElementById('chat-confirm-btn');
-      if (confirmBtn) confirmBtn.disabled = true;
+      var err = document.getElementById('lead-error');
+      ['product', 'quantity', 'destination', 'timeframe', 'budget', 'contactName', 'contactEmail'].forEach(function (k) {
+        state.lead[k] = form.elements[k].value.trim();
+      });
+      if (!state.lead.product || !state.lead.destination || !state.lead.contactName) { err.hidden = false; return; }
+      err.hidden = true;
+      confirmBtn.disabled = true;
+      state.lead.gdprAcknowledged = true;
       state.lead.submittedAt = new Date().toISOString();
       return fetch(SUBMIT_ENDPOINT, {
         method:  'POST',
@@ -1084,14 +1087,13 @@
         body:    JSON.stringify(buildLeadPayload())
       }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        try { updatePhase('closed'); } catch (e) {}
+        try { updatePhase('closed'); } catch (x) {}
         renderMessage('assistant', CLOSING_MESSAGE);
       }).catch(function () {
-        showFallback();
-        if (confirmBtn) confirmBtn.disabled = false;
+        err.hidden = false;
+        confirmBtn.disabled = false;
       });
     }
-
     function sendMessage(text) {
       state.messages.push({ role: 'user', content: text, ts: relativeTs() });
 
@@ -1112,6 +1114,7 @@
         var hasReady  = responseText.indexOf(SENTINEL_READY)  !== -1;
         var hasClosed = responseText.indexOf(SENTINEL_CLOSED) !== -1;
         var cleaned   = stripSentinels(responseText);
+        if (hasReady) readLeadData(responseText);
 
         if (hasClosed) {
           try { updatePhase('closed'); } catch (e) {}
@@ -1129,22 +1132,8 @@
         if (cleaned) renderMessage('assistant', cleaned);
         state.messages.push({ role: 'assistant', content: cleaned, ts: relativeTs() });
 
-        /* Only extract contact data on turns where we were already in contact_capture —
-           not on the transition turn where [CONTACT_READY] just fired (that message
-           is the 6th qualification answer, not the prospect's name). */
-        if (phaseAtEntry === 'contact_capture') {
-          extractContactData(text);
-          if (state.lead.contactEmail !== null) {
-            try { updatePhase('escalation'); } catch (e) {}
-          } else {
-            if (btn) btn.disabled = false;
-            if (inp) inp.disabled = false;
-          }
-        } else {
-          if (btn) btn.disabled = false;
-          if (inp) inp.disabled = false;
-        }
-
+        if (btn) btn.disabled = false;
+        if (inp) inp.disabled = false;
       }).catch(function () {
         setStatus('online');
         if (state.phase !== 'escalation' && state.phase !== 'closed') {
@@ -1158,7 +1147,7 @@
     }
 
     function handleSend() {
-      if (state.phase === 'closed' || state.phase === 'escalation') return;
+      if (state.phase !== 'qualifying') return;
       var inp = document.getElementById('chat-input');
       if (!inp) return;
       var text = inp.value.trim();
@@ -1198,7 +1187,10 @@
         });
       }
 
-      if (cfm) cfm.addEventListener('click', submitTranscript);
+      document.getElementById('lead-form').addEventListener('submit', submitTranscript);
+      document.getElementById('lead-skip').addEventListener('click', function () {
+        try { updatePhase('contact_capture'); } catch (e) {}
+      });
     }
 
     document.addEventListener('DOMContentLoaded', initChat);
