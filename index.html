@@ -845,7 +845,7 @@
 
     var WORKER_URL      = 'https://holy-smoke-922f.cachafpm.workers.dev';
     var CHAT_ENDPOINT   = WORKER_URL + '/api/chat';
-    var SUBMIT_ENDPOINT = WORKER_URL + '/submit';
+    var SUBMIT_ENDPOINT = 'https://api.web3forms.com/submit';
     var WEB3FORMS_KEY   = '68f8c9d3-17eb-47d4-a85b-7b65aedc2310';
     var CHAT_MODEL      = 'claude-haiku-4-5-20251001';
     var MAX_TOKENS      = 300;
@@ -1049,22 +1049,10 @@
       return {
         access_key: WEB3FORMS_KEY,
         subject:    subject,
-        email:      LEAD_EMAIL,
+        email:      lead.contactEmail || '',
         from_name:  lead.contactName || 'Unknown',
         replyto:    lead.contactEmail || '',
-        message:    messageBody,
-        lead: {
-          product:      lead.product      || '',
-          quantity:     lead.quantity     || '',
-          destination:  lead.destination  || '',
-          timeframe:    lead.timeframe    || '',
-          budget:       lead.budget       || '',
-          urgency:      lead.urgency,
-          contactName:  lead.contactName  || '',
-          contactEmail: lead.contactEmail || '',
-          sessionId:    state.sessionId   || '',
-          submittedAt:  lead.submittedAt  || ''
-        }
+        message:    messageBody
       };
     }
 
@@ -1083,12 +1071,14 @@
       state.lead.submittedAt = new Date().toISOString();
       return fetch(SUBMIT_ENDPOINT, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body:    JSON.stringify(buildLeadPayload())
       }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json().then(function (d) {
+        if (!r.ok || !d.success) throw new Error(d.message || 'HTTP ' + r.status);
         try { updatePhase('closed'); } catch (x) {}
         renderMessage('assistant', CLOSING_MESSAGE);
+        });
       }).catch(function () {
         err.hidden = false;
         confirmBtn.disabled = false;
