@@ -2,6 +2,7 @@
 
 | Version | Highlights |
 |---|---|
+| v1.1.8 | Docs only: `docs/operations.md` added, recording hosting, Search Console, analytics and maintenance notes. |
 | v1.1.7 | Optional "How did you hear about us?" question on the enquiry form, included in the enquiry email and listed in the privacy notice. |
 | v1.1.6 | Cloudflare Web Analytics (cookieless) added to `index.html`; privacy notice updated to v1.1 to disclose it. |
 | v1.1.5 | Google Search Console verification file (`googled82ac793fe416567.html`). Keep it in the repo root to stay verified. |
